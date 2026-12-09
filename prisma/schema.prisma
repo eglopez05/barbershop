@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String        @map("nombre")
+  email        String        @unique
+  password     String
+  userRoles    UserRole[]
+  employee     Employee?
+  appointments Appointment[]
+
+  @@map("Usuario")
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique @map("nombre")
+  description String?          @map("descripcion")
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("Rol")
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  code        String           @unique @map("codigo")
+  description String?          @map("descripcion")
+  roles       RolePermission[]
+
+  @@map("Permiso")
+}
+
+model UserRole {
+  userId String @map("usuarioId")
+  roleId String @map("rolId")
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("UsuarioRol")
+}
+
+model RolePermission {
+  roleId       String     @map("rolId")
+  permissionId String     @map("permisoId")
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@map("RolPermiso")
+}
+
+model Employee {
+  id           String            @id @default(uuid())
+  userId       String            @unique @map("usuarioId")
+  isActive     Boolean           @default(true) @map("activo")
+  user         User              @relation(fields: [userId], references: [id])
+  services     EmployeeService[]
+  schedules    Schedule[]
+  appointments Appointment[]
+
+  @@map("Empleado")
+}
+
+model Service {
+  id              String            @id @default(uuid())
+  name            String            @map("nombre")
+  durationMinutes Int               @map("duracionMin")
+  price           Float
+  isActive        Boolean           @default(true) @map("activo")
+  employees       EmployeeService[]
+  appointments    Appointment[]
+
+  @@map("Servicio")
+}
+
+model EmployeeService {
+  employeeId String   @map("empleadoId")
+  serviceId  String   @map("servicioId")
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  service    Service  @relation(fields: [serviceId], references: [id])
+
+  @@id([employeeId, serviceId])
+  @@map("EmpleadoServicio")
+}
+
+model Schedule {
+  id         String   @id @default(uuid())
+  employeeId String   @map("empleadoId")
+  dayOfWeek  Int      @map("diaSemana")
+  startTime  String   @map("horaInicio")
+  endTime    String   @map("horaFin")
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  @@map("Horario")
+}
+
+model Appointment {
+  id                     String   @id @default(uuid())
+  clientId               String   @map("clienteId")
+  employeeId             String   @map("empleadoId")
+  serviceId              String   @map("servicioId")
+  startAt                DateTime @map("fechaHoraInicio")
+  endAt                  DateTime @map("fechaHoraFin")
+  status                 String   @map("estado")
+  totalPrice             Float    @map("precioTotal")
+  depositAmount          Float    @map("anticipo10")
+  cancellationReason     String?  @map("motivoCancelacion")
+  cancellationResolution String?  @map("solucionCancelacion")
+  createdAt              DateTime @default(now()) @map("creadaEn")
+
+  client   User      @relation(fields: [clientId], references: [id])
+  employee Employee  @relation(fields: [employeeId], references: [id])
+  service  Service   @relation(fields: [serviceId], references: [id])
+  payments Payment[]
+
+  @@map("Reserva")
+}
+
+model Payment {
+  id            String      @id @default(uuid())
+  appointmentId String      @map("reservaId")
+  amount        Float       @map("monto")
+  type          String      @map("tipo")
+  paymentMethod String      @map("metodoPago")
+  createdAt     DateTime    @default(now()) @map("creadoEn")
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@map("Pago")
+}
