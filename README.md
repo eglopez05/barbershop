@@ -66,6 +66,74 @@ generated automatically before builds, starts, and tests. Set `DATABASE_URL` to
 your PostgreSQL connection string in the root `.env` file or the process
 environment before running the application. Nest loads the root `.env` at startup.
 
+## Peticiones básicas
+
+Inicia la API con `npm run start:dev`. Los ejemplos usan `http://localhost:3000`.
+
+### Usuarios
+
+```bash
+# Crear
+curl -X POST http://localhost:3000/users/register -H "Content-Type: application/json" -d "{\"nombre\":\"Ana\",\"email\":\"ana@test.com\",\"password\":\"123456\"}"
+
+# Listar
+curl http://localhost:3000/users
+
+# Obtener uno
+curl http://localhost:3000/users/{id}
+
+# Actualizar
+curl -X PATCH http://localhost:3000/users/{id} -H "Content-Type: application/json" -d "{\"nombre\":\"Ana Pérez\"}"
+
+# Eliminar
+curl -X DELETE http://localhost:3000/users/{id}
+```
+
+### Servicios
+
+```bash
+curl -X POST http://localhost:3000/services -H "Content-Type: application/json" -d "{\"nombre\":\"Corte\",\"duracionMin\":30,\"precio\":150}"
+curl http://localhost:3000/services
+curl -X PATCH http://localhost:3000/services/{id} -H "Content-Type: application/json" -d "{\"precio\":180}"
+curl -X DELETE http://localhost:3000/services/{id}
+```
+
+### Empleados
+
+```bash
+curl -X POST http://localhost:3000/employees -H "Content-Type: application/json" -d "{\"usuarioId\":\"{usuarioId}\"}"
+curl http://localhost:3000/employees
+curl -X PATCH http://localhost:3000/employees/{id} -H "Content-Type: application/json" -d "{\"activo\":true}"
+curl -X DELETE http://localhost:3000/employees/{id}"
+```
+
+### Horarios
+
+```bash
+curl -X POST http://localhost:3000/schedules -H "Content-Type: application/json" -d "{\"empleadoId\":\"{empleadoId}\",\"diaSemana\":1,\"horaInicio\":\"09:00\",\"horaFin\":\"18:00\"}"
+curl http://localhost:3000/schedules/employee/{empleadoId}
+curl -X PATCH http://localhost:3000/schedules/{id} -H "Content-Type: application/json" -d "{\"horaInicio\":\"10:00\"}"
+curl -X DELETE http://localhost:3000/schedules/{id}
+```
+
+### Reservas
+
+```bash
+curl -X POST http://localhost:3000/appointments -H "Content-Type: application/json" -d "{\"clienteId\":\"{usuarioId}\",\"empleadoId\":\"{empleadoId}\",\"servicioId\":\"{servicioId}\",\"fechaHoraInicio\":\"2026-12-17T10:00:00.000Z\"}"
+curl http://localhost:3000/appointments
+curl http://localhost:3000/appointments/{id}
+curl -X PATCH http://localhost:3000/appointments/{id} -H "Content-Type: application/json" -d "{\"estado\":\"CONFIRMADA\"}"
+curl -X DELETE http://localhost:3000/appointments/{id}
+```
+
+### Pagos
+
+```bash
+curl -X POST http://localhost:3000/payments/deposit -H "Content-Type: application/json" -d "{\"reservaId\":\"{reservaId}\",\"metodoPago\":\"EFECTIVO\"}"
+curl http://localhost:3000/payments
+curl http://localhost:3000/payments/{id}
+```
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

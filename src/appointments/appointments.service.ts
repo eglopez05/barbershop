@@ -3,20 +3,51 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { CancelAppointmentDto } from './dto/cancel-appointment.dto';
+import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 
 @Injectable()
 export class AppointmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  findAll() {
+    return this.prisma.appointment.findMany({
+      include: { client: true, employee: true, service: true },
+    });
+  }
+
+  async findOne(id: string) {
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id },
+      include: { client: true, employee: true, service: true, payments: true },
+    });
+    if (!appointment) throw new NotFoundException('Reserva no encontrada');
+    return appointment;
+  }
+
+  async update(id: string, dto: UpdateAppointmentDto) {
+    const { estado } = dto;
+    await this.findOne(id);
+    return this.prisma.appointment.update({
+      where: { id },
+      data: { status: estado },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return this.prisma.appointment.delete({ where: { id } });
+  }
+
   async create(dto: CreateAppointmentDto) {
-    const cliente = await this.prisma.user.findUnique({ where: { id: dto.clienteId } });
+    const { clienteId, empleadoId, servicioId, fechaHoraInicio } = dto;
+    const cliente = await this.prisma.user.findUnique({ where: { id: clienteId } });
     if (!cliente) throw new NotFoundException('El usuario debe estar registrado para reservar');
 
     const relacion = await this.prisma.employeeService.findUnique({
       where: {
         employeeId_serviceId: {
-          employeeId: dto.empleadoId,
-          serviceId: dto.servicioId,
+          employeeId: empleadoId,
+          serviceId: servicioId,
         },
       },
       include: { service: true },
@@ -25,11 +56,11 @@ export class AppointmentsService {
       throw new BadRequestException('El empleado no ofrece este servicio');
     }
 
-    const inicio = new Date(dto.fechaHoraInicio);
+    const inicio = new Date(fechaHoraInicio);
     const fin = new Date(inicio.getTime() + relacion.service.durationMinutes * 60000);
 
     const horarios = await this.prisma.schedule.findMany({
-      where: { employeeId: dto.empleadoId, dayOfWeek: inicio.getDay() },
+      where: { employeeId: empleadoId, dayOfWeek: inicio.getDay() },
     });
     const horaInicioStr = inicio.toTimeString().slice(0, 5);
     const horaFinStr = fin.toTimeString().slice(0, 5);
@@ -40,7 +71,7 @@ export class AppointmentsService {
 
     const cruce = await this.prisma.appointment.findFirst({
       where: {
-        employeeId: dto.empleadoId,
+        employeeId: empleadoId,
         status: { not: 'CANCELADA' },
         startAt: { lt: fin },
         endAt: { gt: inicio },
@@ -55,9 +86,9 @@ export class AppointmentsService {
 
     return this.prisma.appointment.create({
       data: {
-        clientId: dto.clienteId,
-        employeeId: dto.empleadoId,
-        serviceId: dto.servicioId,
+        clientId: clienteId,
+        employeeId: empleadoId,
+        serviceId: servicioId,
         startAt: inicio,
         endAt: fin,
         status: 'PENDIENTE_ANTICIPO',
@@ -68,6 +99,7 @@ export class AppointmentsService {
   }
 
   async cancel(id: string, dto: CancelAppointmentDto) {
+    const { motivo, solucion } = dto;
     const reserva = await this.prisma.appointment.findUnique({ where: { id } });
     if (!reserva) throw new NotFoundException('Reserva no encontrada');
 
@@ -80,8 +112,8 @@ export class AppointmentsService {
       where: { id },
       data: {
         status: 'CANCELADA',
-        cancellationReason: dto.motivo,
-        cancellationResolution: dto.solucion,
+        cancellationReason: motivo,
+        cancellationResolution: solucion,
       },
     });
   }

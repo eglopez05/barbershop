@@ -5,4 +5,5 @@ export class CreateEmployeeDto {
   @IsUUID()
   @IsNotEmpty()
   usuarioId: string;
+
 }

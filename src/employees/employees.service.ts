@@ -1,4 +1,3 @@
-// src/employees/employees.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -9,7 +8,10 @@ export class EmployeesService {
   constructor(private readonly prisma: PrismaService) {}
 
   create(dto: CreateEmployeeDto) {
-    return this.prisma.employee.create({ data: { userId: dto.usuarioId } });
+    const { usuarioId } = dto;
+    return this.prisma.employee.create({
+      data: { userId: usuarioId },
+    });
   }
 
   findAll() {
@@ -19,8 +21,24 @@ export class EmployeesService {
     });
   }
 
-  update(id: string, dto: UpdateEmployeeDto) {
-    return this.prisma.employee.update({ where: { id }, data: { isActive: dto.activo } });
+  async findOne(id: string) {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    if (!employee) throw new NotFoundException('Empleado no encontrado');
+    return employee;
+  }
+
+  async update(id: string, dto: UpdateEmployeeDto) {
+    const { activo } = dto;
+    await this.findOne(id);
+    return this.prisma.employee.update({ where: { id }, data: { isActive: activo } });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return this.prisma.employee.delete({ where: { id } });
   }
 
   assignService(empleadoId: string, servicioId: string) {
